@@ -1,0 +1,11 @@
+scPhenoAudit v1.0.0 Script Map
+==============================
+scphenoaudit/core.py                    -> sparse scphenoaudit_map(), maxT FWER, chunked LinearCorr
+examples/quickstart_audit.py            -> self-contained 5-step synthetic audit demo
+scripts/01_run_native_scpas_audit.R     -> native Seurat LogNormalize full-default scPAS, 2x2 null, B=2,000 checks
+scripts/02_postprocess_native_scpas.py  -> log2 vs native LogNormalize comparison and paired TOST tests
+scripts/03_run_bulk_M_downsampling.py   -> fixed-dataset stratified bulk M downsampling (PRAD, HN120, 451Lu)
+scripts/04_run_null_1000_audit.py       -> 1,000-draw paired global-null audit across 6 calling rules
+scripts/05_run_scissor_alpha_trace.R    -> uncontended per-alpha Scissor 2.0.0 runtime and sparsity trace
+data/human_regulon_network.csv          -> signed prior network (46 gene sets, 2,727 edges)
+environment_requirements.txt            -> Python and R session lockfile (Seurat 5.6.0 in v3 assay mode)

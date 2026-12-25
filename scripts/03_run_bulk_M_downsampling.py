@@ -80,7 +80,9 @@ def precompute_scphenoaudit_base(sc_df: pd.DataFrame, b_df: pd.DataFrame, yb: np
     return dict(S_corr=S_corr, gram_M=gram_M, P_norm=P_norm, eff_a=eff_a, N=N, M=M, y_z=y_z)
 
 
-def solve_and_call_6rules(base: dict, m_eff: float, B: int, seed: int, include_eb: bool = True) -> dict:
+def solve_and_call_6rules(
+    base: dict, m_eff: float, B: int, seed: int, include_eb: bool = True, pooled_studentize: bool = True
+) -> dict:
     """Compute exact beta_raw, B permutation solves, and call labels for 6 discrete-calling rules."""
     rng = np.random.default_rng(seed)
     S_corr, gram_M, P_norm, eff_a, N, M, y_z = (
@@ -121,17 +123,28 @@ def solve_and_call_6rules(base: dict, m_eff: float, B: int, seed: int, include_e
     l_meff[z0 > thr_meff] = 1
     l_meff[z0 < -thr_meff] = -1
 
-    max_null = np.sort(Z0_abs.max(axis=0))
-    idx_ss = np.searchsorted(max_null, az0, side="left")
+    if pooled_studentize:
+        B_all = np.column_stack([beta, Bp])
+        mu_p = B_all.mean(axis=1, keepdims=True)
+        sd_p = np.sqrt(B_all.var(axis=1, keepdims=True) + 1e-8)
+        Z_all_abs = np.abs((B_all - mu_p) / sd_p)
+        az_maxt = Z_all_abs[:, 0]
+        Zp_maxt_abs = Z_all_abs[:, 1:]
+    else:
+        az_maxt = az0
+        Zp_maxt_abs = Z0_abs
+
+    max_null = np.sort(Zp_maxt_abs.max(axis=0))
+    idx_ss = np.searchsorted(max_null, az_maxt, side="left")
     p_ss = (1.0 + (B - idx_ss)) / (B + 1.0)
     l_ss = np.zeros(N, dtype=int)
     l_ss[(p_ss < 0.05) & (z0 > 0)] = 1
     l_ss[(p_ss < 0.05) & (z0 < 0)] = -1
 
-    order = np.argsort(az0)
-    Z_ord = Z0_abs[order, :]
+    order = np.argsort(az_maxt)
+    Z_ord = Zp_maxt_abs[order, :]
     running_max = np.maximum.accumulate(Z_ord, axis=0)
-    raw_ge = np.sum(running_max >= az0[order, None], axis=1)
+    raw_ge = np.sum(running_max >= az_maxt[order, None], axis=1)
     p_sd_ord = (1.0 + raw_ge) / (B + 1.0)
     p_sd_ord = np.maximum.accumulate(p_sd_ord[::-1])[::-1]
     p_sd = np.empty(N, dtype=np.float64)

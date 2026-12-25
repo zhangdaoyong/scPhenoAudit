@@ -27,19 +27,20 @@ This runs the 5-step audit workflow on a synthetic cohort:
 4. Discrete Westfall-Young single-step maxT calling (`call_method="fwer_maxz"`).
 5. Global-null sanity check under shuffled bulk labels.
 
-By default, `scphenoaudit_map()` returns continuous scores only (`call_method="none"`). Discrete cell calling requires explicitly passing `call_method="fwer_maxz"` or `call_method="bh_fdr"`.
+By default, `scphenoaudit_map()` returns continuous scores only (`call_method="none"`). Discrete cell calling requires explicitly passing `call_method="fwer_maxz"` (which uses symmetric pooled-`[B + 1]` studentization by default, `pooled_studentize=True`, for finite-`B` column exchangeability) or `call_method="bh_fdr"`.
 
 ## Repository Layout & Scope
 
-This release provides the core `scPhenoAudit` package, a synthetic quickstart demo, the signed prior network, environment lockfile, and **five standalone single-cell audit scripts** covering the primary calibration and sensitivity analyses (it does not redistribute third-party data or bundle scripts for every exploratory simulation/table):
+This release (`v1.0.1`) provides the core `scPhenoAudit` package, a synthetic quickstart demo, the signed prior network, environment lockfile, and **six standalone single-cell audit scripts** covering the primary calibration and sensitivity analyses (it does not redistribute third-party data or bundle scripts for every exploratory simulation/table):
 
-- `scphenoaudit/core.py`: Core sparse-matrix mapping, analytical ULM projection, maxT FWER calibration, and chunked linear correlation transfer (`run_linear_corr_chunked()`).
+- `scphenoaudit/core.py`: Core sparse-matrix mapping, analytical ULM projection, pooled-`(B + 1)` maxT FWER calibration (`pooled_studentize=True`), and chunked linear correlation transfer (`run_linear_corr_chunked()`).
 - `examples/quickstart_audit.py`: Self-contained synthetic demo (no external downloads required).
 - `scripts/01_run_native_scpas_audit.R`: Native Seurat `LogNormalize` full-default `scPAS 0.2.0` benchmark (**Table 1, Fig. 2c**), 2x2 global-null audit (60 paired shuffles), and 3-configuration `B = 2,000` verification (**Table S7c, Supp. Fig. S3a,b**).
 - `scripts/02_postprocess_native_scpas.py`: Compares `log2(CP10K+1)` pass-through vs native Seurat `LogNormalize` `scPAS` outputs and computes paired Wilcoxon/TOST statistics (**Table S4c, Table S4e**). Requires `--native-csv`, `--log2-csv`, and `--ref-scores-csv` (per-dataset `beta_raw_auroc` and `pas_z_unpooled_auroc`).
 - `scripts/03_run_bulk_M_downsampling.py`: Fixed-dataset stratified bulk *M* downsampling (`M in {25, 50, 75, 150, 380}`; **Table S7h, Supp. Fig. S3d**).
 - `scripts/04_run_null_1000_audit.py`: 1,000-draw paired global-null audit across six discrete-calling rules (**Table S7b, Fig. 3a,b**).
 - `scripts/05_run_scissor_alpha_trace.R`: Uncontended per-alpha `Scissor 2.0.0` runtime and sparsity trace (**Table S4e**). Usage: `Rscript scripts/05_run_scissor_alpha_trace.R <input_dir> <out_csv> <dataset_label>`.
+- `scripts/06_run_maxt_studentization_audit.py`: Paired comparison of symmetric pooled-`(B + 1)` studentization (`pooled_studentize=True`) versus unpooled-`B` out-of-sample studentization (`pooled_studentize=False`) at finite `B` (`200`/`500`) and `B = 2,000` (**Table S7i**; pass `--synthetic-only` for a self-contained run without external data).
 - `data/human_regulon_network.csv`: Signed prior network (46 gene sets, 2,727 edges; **Additional file 3**).
 - `environment_requirements.txt` & `REPRODUCIBILITY_SCRIPT_MAP.txt`: Exact environment lockfile and script mapping.
 

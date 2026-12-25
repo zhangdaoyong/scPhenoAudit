@@ -168,6 +168,7 @@ def scphenoaudit_map(
     fallback_z: float | None = None,
     call_fdr: bool = False,
     call_method: str = "none",
+    pooled_studentize: bool = True,
     eb_shrinkage: float = 0.0,
     use_regulon: bool = True,
     use_ot: bool = False,
@@ -334,12 +335,24 @@ def scphenoaudit_map(
     pas_z = (beta_smooth - null_mean) / null_std
 
     # Correlation-aware Westfall-Young single-step max-|z| FWER calibration (O(N log B))
-    Z_perm = (Beta_perm - null_mean[:, None]) / null_std[:, None]
-    max_abs_z_perm = np.max(np.abs(Z_perm), axis=0)
+    # Default pooled_studentize=True includes beta_smooth in the (B + 1) column pool for
+    # exact finite-B column exchangeability; pooled_studentize=False reproduces unpooled-B studentization.
+    if pooled_studentize:
+        Beta_all = np.column_stack([beta_smooth, Beta_perm])
+        pool_mean = Beta_all.mean(axis=1, keepdims=True)
+        pool_var = Beta_all.var(axis=1)
+        pool_std = np.sqrt((1.0 - ebs) * pool_var + ebs * float(np.median(pool_var)) + 1e-8)[:, None]
+        Z_all_abs = np.abs((Beta_all - pool_mean) / pool_std)
+        abs_z_fwer = Z_all_abs[:, 0]
+        Z_perm_abs = Z_all_abs[:, 1:]
+    else:
+        abs_z_fwer = np.abs(pas_z)
+        Z_perm_abs = np.abs((Beta_perm - null_mean[:, None]) / null_std[:, None])
+    max_abs_z_perm = np.max(Z_perm_abs, axis=0)
     max_sorted = np.sort(max_abs_z_perm)
     max_abs_z_null_95 = float(np.quantile(max_sorted, 0.95))
     abs_pas = np.abs(pas_z)
-    n_ge = n_perms - np.searchsorted(max_sorted, abs_pas, side="left")
+    n_ge = n_perms - np.searchsorted(max_sorted, abs_z_fwer, side="left")
     fwer_p = (1.0 + n_ge.astype(np.float64)) / float(n_perms + 1)
 
     p_vals = 2.0 * stats.norm.sf(abs_pas)

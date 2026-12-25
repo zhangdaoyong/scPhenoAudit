@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "scphenoaudit"
-version = "1.0.0"
+version = "1.0.1"
 description = "Confounding-audit and statistical-calibration toolkit for bulk-to-single-cell phenotype mapping"
 readme = "README.md"
 requires-python = ">=3.9"
